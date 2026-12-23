@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PromoTree — AI Promotion Decision System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0d14;
+    --surface: #111520;
+    --surface2: #181d2e;
+    --border: #1f2640;
+    --accent: #4fffb0;
+    --accent2: #ff6b6b;
+    --accent3: #ffd166;
+    --text: #e8eaf6;
+    --muted: #6b7399;
+    --glow: 0 0 24px #4fffb040;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── grid bg ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(79,255,176,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,255,176,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* ── header ── */
+  header { text-align: center; padding: 3rem 0 2.5rem; }
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: .6rem;
+    border: 1px solid var(--accent); border-radius: 99px;
+    padding: .35rem 1rem; font-size: .7rem; color: var(--accent);
+    letter-spacing: .12em; text-transform: uppercase; margin-bottom: 1.4rem;
+    box-shadow: var(--glow);
+  }
+  .dot { width: 7px; height: 7px; background: var(--accent); border-radius: 50%; animation: blink 1.4s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: -.02em;
+    line-height: 1.1;
+    background: linear-gradient(120deg, #fff 30%, var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--muted); font-size: .8rem; margin-top: .8rem; letter-spacing: .04em; }
+
+  /* ── tabs ── */
+  .tabs { display: flex; gap: .5rem; margin: 2rem 0 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0; }
+  .tab-btn {
+    background: none; border: none; color: var(--muted);
+    font-family: 'Syne', sans-serif; font-weight: 600; font-size: .85rem;
+    padding: .7rem 1.4rem; cursor: pointer; border-bottom: 2px solid transparent;
+    margin-bottom: -1px; letter-spacing: .05em; text-transform: uppercase;
+    transition: color .2s, border-color .2s;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-btn:hover { color: var(--text); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: .85rem; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1.2rem;
+    display: flex; align-items: center; gap: .5rem;
+  }
+
+  /* ── form grid ── */
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+  .field { display: flex; flex-direction: column; gap: .4rem; }
+  label { font-size: .7rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  input, select {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: .82rem;
+    padding: .6rem .9rem; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #4fffb018; }
+  select option { background: var(--surface2); }
+
+  /* ── buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: .5rem;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: .85rem;
+    letter-spacing: .06em; text-transform: uppercase;
+    padding: .75rem 1.8rem; border-radius: 8px; cursor: pointer;
+    border: none; transition: all .2s;
+  }
+  .btn-primary { background: var(--accent); color: #0a0d14; box-shadow: 0 0 20px #4fffb040; }
+  .btn-primary:hover { background: #7fffc4; box-shadow: 0 0 30px #4fffb070; transform: translateY(-1px); }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: transparent; color: var(--accent2); border: 1px solid var(--accent2); }
+  .btn-danger:hover { background: var(--accent2); color: #fff; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; transform: none !important; }
+  .btn-row { display: flex; gap: .75rem; margin-top: 1.4rem; flex-wrap: wrap; }
+
+  /* ── result panel ── */
+  #result-panel { display: none; }
+  .verdict-box {
+    border-radius: 12px; padding: 1.75rem; text-align: center;
+    border: 2px solid; margin-bottom: 1.25rem;
+  }
+  .verdict-box.promoted { border-color: var(--accent); background: #4fffb010; }
+  .verdict-box.not-promoted { border-color: var(--accent2); background: #ff6b6b10; }
+  .verdict-icon { font-size: 3rem; margin-bottom: .5rem; }
+  .verdict-text {
+    font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800;
+  }
+  .verdict-box.promoted .verdict-text { color: var(--accent); }
+  .verdict-box.not-promoted .verdict-text { color: var(--accent2); }
+  .confidence-label { font-size: .75rem; color: var(--muted); margin-top: .4rem; }
+
+  /* ── probability bars ── */
+  .prob-row { display: flex; align-items: center; gap: 1rem; margin-bottom: .7rem; }
+  .prob-label { font-size: .72rem; color: var(--muted); width: 110px; flex-shrink: 0; }
+  .prob-bar-bg { flex: 1; height: 8px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .prob-bar { height: 100%; border-radius: 99px; transition: width 1s cubic-bezier(.4,0,.2,1); }
+  .prob-bar.yes { background: var(--accent); }
+  .prob-bar.no  { background: var(--accent2); }
+  .prob-val { font-size: .72rem; width: 42px; text-align: right; }
+
+  /* ── decision rules ── */
+  .rules-list { list-style: none; display: flex; flex-direction: column; gap: .5rem; }
+  .rules-list li {
+    background: var(--surface2); border-left: 3px solid var(--accent3);
+    border-radius: 0 6px 6px 0; padding: .5rem .9rem;
+    font-size: .75rem; color: var(--text); letter-spacing: .02em;
+  }
+  .rules-list li::before { content: '▸ '; color: var(--accent3); }
+
+  /* ── tree viewer ── */
+  .tree-viewer {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1rem 1.2rem;
+    font-size: .7rem; line-height: 1.8; white-space: pre;
+    overflow-x: auto; color: #a0e7c8; max-height: 320px; overflow-y: auto;
+  }
+
+  /* ── stats grid ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; }
+  .stat-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1.1rem; text-align: center;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2rem;
+    color: var(--accent);
+  }
+  .stat-lbl { font-size: .68rem; color: var(--muted); margin-top: .3rem; text-transform: uppercase; letter-spacing: .08em; }
+
+  /* ── toast ── */
+  .toast {
+    position: fixed; bottom: 2rem; right: 2rem;
+    background: var(--surface); border: 1px solid var(--accent);
+    border-radius: 10px; padding: .9rem 1.4rem;
+    font-size: .78rem; color: var(--accent); z-index: 999;
+    transform: translateY(20px); opacity: 0;
+    transition: all .3s; max-width: 300px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { border-color: var(--accent2); color: var(--accent2); }
+
+  /* ── loader ── */
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid transparent; border-top-color: currentColor; border-radius: 50%; animation: spin .6s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  .section-head { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: .8rem; margin-top: 1.4rem; }
+
+  /* radio toggle */
+  .toggle-group { display: flex; gap: .5rem; }
+  .toggle-opt { flex: 1; }
+  .toggle-opt input { display: none; }
+  .toggle-opt label {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: .6rem; cursor: pointer;
+    font-size: .78rem; transition: all .2s; text-transform: uppercase; letter-spacing: .06em;
+  }
+  .toggle-opt input:checked + label { background: #4fffb020; border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <!-- Header -->
+  <header>
+    <div class="logo-badge"><span class="dot"></span> AI Decision Engine</div>
+    <h1>PromoTree</h1>
+    <p class="subtitle">Decision Tree · Classification · Transparent AI Promotions</p>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('predict')">🔍 Predict</button>
+    <button class="tab-btn" onclick="switchTab('train')">🧪 Train</button>
+    <button class="tab-btn" onclick="switchTab('insights')">📊 Insights</button>
+  </div>
+
+  <!-- ══════════ PREDICT TAB ══════════ -->
+  <div id="tab-predict" class="tab-panel active">
+    <div class="card">
+      <div class="card-title">🌿 Employee Profile</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Years of Experience</label>
+          <input type="number" id="p-years" min="0" max="40" placeholder="e.g. 5" />
+        </div>
+        <div class="field">
+          <label>Performance Score (1–10)</label>
+          <input type="number" id="p-score" min="1" max="10" step="0.1" placeholder="e.g. 8" />
+        </div>
+        <div class="field">
+          <label>Performance Rating</label>
+          <select id="p-rating">
+            <option value="">Select…</option>
+            <option value="poor">Poor</option>
+            <option value="average">Average</option>
+            <option value="good">Good</option>
+            <option value="excellent">Excellent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Projects Completed</label>
+          <input type="number" id="p-projects" min="0" placeholder="e.g. 12" />
+        </div>
+        <div class="field">
+          <label>Training Hours</label>
+          <input type="number" id="p-training" min="0" placeholder="e.g. 60" />
+        </div>
+        <div class="field">
+          <label>Attendance Rate (%)</label>
+          <input type="number" id="p-attendance" min="0" max="100" placeholder="e.g. 95" />
+        </div>
+        <div class="field">
+          <label>Team Lead Experience</label>
+          <div class="toggle-group">
+            <div class="toggle-opt">
+              <input type="radio" name="p-lead" id="p-lead-yes" value="yes"/>
+              <label for="p-lead-yes">✓ Yes</label>
+            </div>
+            <div class="toggle-opt">
+              <input type="radio" name="p-lead" id="p-lead-no" value="no" checked/>
+              <label for="p-lead-no">✗ No</label>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Salary Hike (%)</label>
+          <input type="number" id="p-hike" min="0" max="100" placeholder="e.g. 15" />
+        </div>
+        <div class="field">
+          <label>Education Level</label>
+          <select id="p-edu">
+            <option value="">Select…</option>
+            <option value="high school">High School</option>
+            <option value="bachelor">Bachelor's</option>
+            <option value="master">Master's</option>
+            <option value="phd">PhD</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Department</label>
+          <select id="p-dept">
+            <option value="">Select…</option>
+            <option value="engineering">Engineering</option>
+            <option value="sales">Sales</option>
+            <option value="marketing">Marketing</option>
+            <option value="hr">HR</option>
+            <option value="finance">Finance</option>
+            <option value="operations">Operations</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Certifications</label>
+          <input type="number" id="p-certs" min="0" placeholder="e.g. 2" />
+        </div>
+        <div class="field">
+          <label>KPIs Met</label>
+          <div class="toggle-group">
+            <div class="toggle-opt">
+              <input type="radio" name="p-kpi" id="p-kpi-yes" value="yes"/>
+              <label for="p-kpi-yes">✓ Yes</label>
+            </div>
+            <div class="toggle-opt">
+              <input type="radio" name="p-kpi" id="p-kpi-no" value="no" checked/>
+              <label for="p-kpi-no">✗ No</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="predict()" id="predict-btn">
+          🌳 Run Decision Tree
+        </button>
+        <button class="btn btn-secondary" onclick="clearPredict()">Clear</button>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div id="result-panel">
+      <div id="verdict-box" class="verdict-box">
+        <div class="verdict-icon" id="verdict-icon">🎉</div>
+        <div class="verdict-text" id="verdict-text">PROMOTED</div>
+        <div class="confidence-label" id="confidence-label">Confidence: —</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📈 Probability Breakdown</div>
+        <div class="prob-row">
+          <div class="prob-label">Promoted</div>
+          <div class="prob-bar-bg"><div class="prob-bar yes" id="bar-yes" style="width:0%"></div></div>
+          <div class="prob-val" id="val-yes">0%</div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-label">Not Promoted</div>
+          <div class="prob-bar-bg"><div class="prob-bar no" id="bar-no" style="width:0%"></div></div>
+          <div class="prob-val" id="val-no">0%</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔍 Decision Path (Why?)</div>
+        <p style="font-size:.72rem; color:var(--muted); margin-bottom:.8rem;">The tree evaluated these conditions to reach its decision:</p>
+        <ul class="rules-list" id="rules-list"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌳 Full Tree Structure</div>
+        <div class="tree-viewer" id="tree-viewer">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ TRAIN TAB ══════════ -->
+  <div id="tab-train" class="tab-panel">
+    <div class="card">
+      <div class="card-title">🧪 Add Labelled Training Record</div>
+      <p style="font-size:.73rem; color:var(--muted); margin-bottom:1.2rem;">
+        Supply a known employee case to improve the model. More data → better accuracy.
+      </p>
+      <div class="form-grid">
+        <div class="field">
+          <label>Years of Experience</label>
+          <input type="number" id="t-years" min="0" max="40" placeholder="e.g. 5" />
+        </div>
+        <div class="field">
+          <label>Performance Score (1–10)</label>
+          <input type="number" id="t-score" min="1" max="10" step="0.1" placeholder="e.g. 8" />
+        </div>
+        <div class="field">
+          <label>Performance Rating</label>
+          <select id="t-rating">
+            <option value="">Select…</option>
+            <option value="poor">Poor</option>
+            <option value="average">Average</option>
+            <option value="good">Good</option>
+            <option value="excellent">Excellent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Projects Completed</label>
+          <input type="number" id="t-projects" min="0" placeholder="e.g. 12" />
+        </div>
+        <div class="field">
+          <label>Training Hours</label>
+          <input type="number" id="t-training" min="0" placeholder="e.g. 60" />
+        </div>
+        <div class="field">
+          <label>Attendance Rate (%)</label>
+          <input type="number" id="t-attendance" min="0" max="100" placeholder="e.g. 95" />
+        </div>
+        <div class="field">
+          <label>Team Lead Experience</label>
+          <div class="toggle-group">
+            <div class="toggle-opt">
+              <input type="radio" name="t-lead" id="t-lead-yes" value="yes"/>
+              <label for="t-lead-yes">✓ Yes</label>
+            </div>
+            <div class="toggle-opt">
+              <input type="radio" name="t-lead" id="t-lead-no" value="no" checked/>
+              <label for="t-lead-no">✗ No</label>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Salary Hike (%)</label>
+          <input type="number" id="t-hike" min="0" max="100" placeholder="e.g. 15" />
+        </div>
+        <div class="field">
+          <label>Education Level</label>
+          <select id="t-edu">
+            <option value="">Select…</option>
+            <option value="high school">High School</option>
+            <option value="bachelor">Bachelor's</option>
+            <option value="master">Master's</option>
+            <option value="phd">PhD</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Department</label>
+          <select id="t-dept">
+            <option value="">Select…</option>
+            <option value="engineering">Engineering</option>
+            <option value="sales">Sales</option>
+            <option value="marketing">Marketing</option>
+            <option value="hr">HR</option>
+            <option value="finance">Finance</option>
+            <option value="operations">Operations</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Certifications</label>
+          <input type="number" id="t-certs" min="0" placeholder="e.g. 2" />
+        </div>
+        <div class="field">
+          <label>KPIs Met</label>
+          <div class="toggle-group">
+            <div class="toggle-opt">
+              <input type="radio" name="t-kpi" id="t-kpi-yes" value="yes"/>
+              <label for="t-kpi-yes">✓ Yes</label>
+            </div>
+            <div class="toggle-opt">
+              <input type="radio" name="t-kpi" id="t-kpi-no" value="no" checked/>
+              <label for="t-kpi-no">✗ No</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">Actual Outcome</div>
+      <div class="toggle-group" style="max-width:280px">
+        <div class="toggle-opt">
+          <input type="radio" name="t-outcome" id="t-out-yes" value="true"/>
+          <label for="t-out-yes">✓ Was Promoted</label>
+        </div>
+        <div class="toggle-opt">
+          <input type="radio" name="t-outcome" id="t-out-no" value="false" checked/>
+          <label for="t-out-no">✗ Not Promoted</label>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="trainModel()" id="train-btn">
+          ➕ Add & Retrain
+        </button>
+        <button class="btn btn-danger" onclick="resetData()">🔄 Reset to Defaults</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ INSIGHTS TAB ══════════ -->
+  <div id="tab-insights" class="tab-panel">
+    <div class="card">
+      <div class="card-title">📊 Dataset Statistics</div>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-box"><div class="stat-num" id="st-total">—</div><div class="stat-lbl">Total Samples</div></div>
+        <div class="stat-box"><div class="stat-num" id="st-promoted" style="color:var(--accent)">—</div><div class="stat-lbl">Promoted</div></div>
+        <div class="stat-box"><div class="stat-num" id="st-not" style="color:var(--accent2)">—</div><div class="stat-lbl">Not Promoted</div></div>
+        <div class="stat-box"><div class="stat-num" id="st-ready">—</div><div class="stat-lbl">Model Ready</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🌳 Trained Decision Tree</div>
+      <p style="font-size:.72rem;color:var(--muted);margin-bottom:.8rem;">Text representation of the learned tree (updated live as you add training data).</p>
+      <div class="tree-viewer" id="insights-tree">Click "Refresh" to load…</div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="loadInsights()">🔄 Refresh</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "http://localhost:5000";
+
+// ── tab switching ──────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    const names = ['predict','train','insights'];
+    b.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'insights') loadInsights();
+}
+
+// ── toast ──────────────────────────────────────────────────────────────────
+function toast(msg, isError=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => el.className = 'toast', 3000);
+}
+
+// ── helpers ────────────────────────────────────────────────────────────────
+function getRadio(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : null;
+}
+function getVal(id) { return document.getElementById(id).value; }
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if (loading) {
+    btn._orig = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner"></span> Processing…';
+    btn.disabled = true;
+  } else {
+    btn.innerHTML = btn._orig;
+    btn.disabled = false;
+  }
+}
+
+// ── predict ────────────────────────────────────────────────────────────────
+async function predict() {
+  const payload = {
+    years_experience: getVal('p-years'),
+    performance_score: getVal('p-score'),
+    performance_rating: getVal('p-rating'),
+    projects_completed: getVal('p-projects'),
+    training_hours: getVal('p-training'),
+    attendance_rate: getVal('p-attendance'),
+    team_lead_experience: getRadio('p-lead'),
+    salary_hike_percent: getVal('p-hike'),
+    education_level: getVal('p-edu'),
+    department: getVal('p-dept'),
+    certifications: getVal('p-certs'),
+    kpi_met: getRadio('p-kpi'),
+  };
+
+  // basic validation
+  for (const [k,v] of Object.entries(payload)) {
+    if (v === '' || v === null) {
+      toast(`Please fill in: ${k.replace(/_/g,' ')}`, true); return;
+    }
+  }
+
+  setLoading('predict-btn', true);
+  try {
+    const res = await fetch(`${API}/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.error) { toast(data.error, true); return; }
+    renderResult(data);
+  } catch(e) {
+    toast('Cannot reach backend. Is app.py running on port 5000?', true);
+  } finally {
+    setLoading('predict-btn', false);
+  }
+}
+
+function renderResult(data) {
+  const panel = document.getElementById('result-panel');
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const vbox = document.getElementById('verdict-box');
+  const vicon = document.getElementById('verdict-icon');
+  const vtext = document.getElementById('verdict-text');
+  const vcnf  = document.getElementById('confidence-label');
+
+  if (data.promoted) {
+    vbox.className = 'verdict-box promoted';
+    vicon.textContent = '🎉';
+    vtext.textContent = 'PROMOTED';
+  } else {
+    vbox.className = 'verdict-box not-promoted';
+    vicon.textContent = '⛔';
+    vtext.textContent = 'NOT PROMOTED';
+  }
+  vcnf.textContent = `Confidence: ${data.confidence}%  ·  Trained on ${data.training_samples} samples`;
+
+  // bars
+  setTimeout(() => {
+    document.getElementById('bar-yes').style.width = data.promote_probability + '%';
+    document.getElementById('bar-no').style.width  = data.no_promote_probability + '%';
+  }, 100);
+  document.getElementById('val-yes').textContent = data.promote_probability + '%';
+  document.getElementById('val-no').textContent  = data.no_promote_probability + '%';
+
+  // rules
+  const ul = document.getElementById('rules-list');
+  ul.innerHTML = '';
+  if (data.decision_rules.length === 0) {
+    ul.innerHTML = '<li>Prediction reached directly at root node.</li>';
+  } else {
+    data.decision_rules.forEach(r => {
+      const li = document.createElement('li');
+      li.textContent = r;
+      ul.appendChild(li);
+    });
+  }
+
+  document.getElementById('tree-viewer').textContent = data.tree_text || 'N/A';
+}
+
+function clearPredict() {
+  ['p-years','p-score','p-projects','p-training','p-attendance','p-hike','p-certs']
+    .forEach(id => document.getElementById(id).value = '');
+  ['p-rating','p-edu','p-dept'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('result-panel').style.display = 'none';
+}
+
+// ── train ──────────────────────────────────────────────────────────────────
+async function trainModel() {
+  const payload = {
+    years_experience: getVal('t-years'),
+    performance_score: getVal('t-score'),
+    performance_rating: getVal('t-rating'),
+    projects_completed: getVal('t-projects'),
+    training_hours: getVal('t-training'),
+    attendance_rate: getVal('t-attendance'),
+    team_lead_experience: getRadio('t-lead'),
+    salary_hike_percent: getVal('t-hike'),
+    education_level: getVal('t-edu'),
+    department: getVal('t-dept'),
+    certifications: getVal('t-certs'),
+    kpi_met: getRadio('t-kpi'),
+    promoted: getRadio('t-outcome') === 'true',
+  };
+
+  for (const [k,v] of Object.entries(payload)) {
+    if (v === '' || v === null) {
+      toast(`Please fill in: ${k.replace(/_/g,' ')}`, true); return;
+    }
+  }
+
+  setLoading('train-btn', true);
+  try {
+    const res = await fetch(`${API}/train`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (data.error) { toast(data.error, true); return; }
+    toast(`✅ Added! Total samples: ${data.total_samples}`);
+  } catch(e) {
+    toast('Cannot reach backend. Is app.py running?', true);
+  } finally {
+    setLoading('train-btn', false);
+  }
+}
+
+async function resetData() {
+  if (!confirm('Reset all training data to defaults?')) return;
+  try {
+    const res = await fetch(`${API}/clear`, { method: 'POST' });
+    const data = await res.json();
+    toast(`🔄 ${data.message}`);
+  } catch(e) {
+    toast('Cannot reach backend.', true);
+  }
+}
+
+// ── insights ───────────────────────────────────────────────────────────────
+async function loadInsights() {
+  try {
+    const res = await fetch(`${API}/stats`);
+    const data = await res.json();
+    document.getElementById('st-total').textContent = data.total_samples;
+    document.getElementById('st-promoted').textContent = data.promoted;
+    document.getElementById('st-not').textContent = data.not_promoted;
+    document.getElementById('st-ready').textContent = data.model_ready ? '✓' : '✗';
+    document.getElementById('insights-tree').textContent = data.tree_structure;
+  } catch(e) {
+    toast('Cannot reach backend.', true);
+  }
+}
+</script>
+</body>
+</html>
